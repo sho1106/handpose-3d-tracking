@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "handpose-3d-tracking: metric 3D hand pose and pointing ray from stereo webcams"
+authors:
+  - alias: sho1106
+version: 0.2.0
+date-released: 2026-06-09
+license: MIT
+repository-code: "https://github.com/sho1106/handpose-3d-tracking"
+url: "https://github.com/sho1106/handpose-3d-tracking"
+keywords:
+  - hand-pose-estimation
+  - 3d-reconstruction
+  - stereo-vision
+  - mediapipe
+  - computer-vision
+  - pointing-ray

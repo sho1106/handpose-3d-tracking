@@ -216,3 +216,18 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Datasets (large, downloaded separately)
+stb_dataset/
+mhp_dataset/
+*.task
+
+# Benchmark output artifacts
+mhp_e2e_result.png
+benchmark_result.mp4
+phase*.png
+
+# internal / scratch / archived
+archive/
+HANDOFF.md
+INSPECTION_REPORT.md

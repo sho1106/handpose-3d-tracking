@@ -1,0 +1,84 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "handpose3d"
+version = "0.2.0"
+description = "Real-time 3D hand pose and pointing ray estimation using stereo cameras"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [{name = "sho1106"}]
+keywords = [
+    "hand-tracking",
+    "pose-estimation",
+    "mediapipe",
+    "opencv",
+    "stereo-vision",
+    "triangulation",
+    "computer-vision",
+    "3d-reconstruction",
+    "gesture-recognition",
+    "hand-pose-estimation",
+    "pointing",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "opencv-python>=4.8",
+    "mediapipe>=0.10",
+    "numpy>=1.24",
+]
+
+[project.urls]
+Homepage = "https://github.com/sho1106/handpose-3d-tracking"
+Repository = "https://github.com/sho1106/handpose-3d-tracking"
+Issues = "https://github.com/sho1106/handpose-3d-tracking/issues"
+Changelog = "https://github.com/sho1106/handpose-3d-tracking/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.1",
+    "mypy>=1.5",
+]
+vis = [
+    "matplotlib>=3.7",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["handpose3d*"]
+
+[tool.setuptools.package-data]
+handpose3d = ["py.typed"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "N"]
+# The codebase deliberately uses single-capital math notation (K, D, R, T, P,
+# P1, P2 ...) for camera matrices — these are documented invariants, so the
+# pep8-naming rules for variable/argument case do not apply.
+ignore = ["N803", "N806"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
