@@ -23,6 +23,8 @@ from .ray import estimate_pointing_ray
 from .synthetic import (
     BASE_HAND,
     ProjectionDetector,
+    render_chessboard_pair,
+    synthetic_board_poses,
     synthetic_calibration,
     synthetic_hand_motion,
 )
@@ -71,5 +73,7 @@ __all__ = [
     "synthetic_calibration",
     "ProjectionDetector",
     "synthetic_hand_motion",
+    "synthetic_board_poses",
+    "render_chessboard_pair",
     "BASE_HAND",
 ]

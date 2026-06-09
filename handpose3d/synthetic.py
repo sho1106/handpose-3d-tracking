@@ -10,11 +10,15 @@ so it doubles as a self-check of the geometry.
 
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import numpy.typing as npt
 
 from .geometry import compute_projection_matrices
 from .types import HandLandmarks2D, StereoCalibration
+
+Frame = npt.NDArray[np.uint8]
+Pose = tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]  # (rvec, translation)
 
 # A simple open-hand shape (21, 3) in mm, wrist at origin, MediaPipe-21 order.
 BASE_HAND: npt.NDArray[np.float64] = np.array(
@@ -148,3 +152,81 @@ def synthetic_hand_motion(
     cz = depth + depth_wobble * np.sin(0.5 * t)
     offsets = np.stack([cx, cy, cz], axis=1)  # (n, 3)
     return np.asarray(BASE_HAND[None, :, :] + offsets[:, None, :], dtype=np.float64)
+
+
+# ── Virtual stereo camera: render a chessboard for calibration verification ────
+
+
+def synthetic_board_poses(
+    n: int,
+    rng: np.random.Generator | None = None,
+    depth_range: tuple[float, float] = (480.0, 640.0),
+    max_tilt: float = 0.35,
+    xy_jitter_mm: float = 30.0,
+) -> list[Pose]:
+    """Random board poses (rvec, board-centre translation in mm, camera-0 frame).
+
+    Varied tilt + depth + lateral offset — the pose diversity a real stereo
+    calibration needs. Use with :func:`render_chessboard_pair`.
+    """
+    rng = rng or np.random.default_rng(0)
+    poses: list[Pose] = []
+    for _ in range(n):
+        rvec = rng.uniform(-max_tilt, max_tilt, 3)
+        t = np.array(
+            [
+                rng.uniform(-xy_jitter_mm, xy_jitter_mm),
+                rng.uniform(-xy_jitter_mm, xy_jitter_mm),
+                rng.uniform(*depth_range),
+            ]
+        )
+        poses.append((rvec, t))
+    return poses
+
+
+def render_chessboard_pair(
+    calib: StereoCalibration,
+    board_size: tuple[int, int],
+    square_mm: float,
+    rvec: npt.NDArray[np.float64],
+    translation_mm: npt.NDArray[np.float64],
+) -> tuple[Frame, Frame]:
+    """Render a chessboard at a known pose into BOTH virtual cameras of ``calib``.
+
+    A "virtual stereo camera": projects an analytically-placed planar
+    chessboard (centred at ``translation_mm`` in the camera-0 frame, tilted by
+    ``rvec``) into each camera's image plane and fills the black squares on a
+    white background. The resulting image pairs are detectable by
+    ``find_board_corners`` and can be fed straight into ``calibrate_stereo`` to
+    verify the whole multi-camera calibration path with no hardware.
+    """
+    cols, rows = board_size
+    width, height = calib.image_size
+    rmat = cv2.Rodrigues(np.asarray(rvec, dtype=np.float64))[0]
+    t = np.asarray(translation_mm, dtype=np.float64)
+    nx, ny = cols + 1, rows + 1  # squares span one more than inner corners
+    centre = np.array([nx * square_mm / 2.0, ny * square_mm / 2.0])
+
+    cameras = [
+        (calib.K1, np.eye(3), np.zeros(3)),
+        (calib.K2, calib.R, calib.T),
+    ]
+    frames: list[Frame] = []
+    for K, R, T in cameras:
+        img: Frame = np.full((height, width, 3), 255, dtype=np.uint8)
+        for j in range(ny):
+            for i in range(nx):
+                if (i + j) % 2:
+                    continue  # white square = leave background
+                quad = (
+                    np.array([[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], dtype=np.float64)
+                    * square_mm
+                )
+                local = np.hstack([quad - centre, np.zeros((4, 1))])  # (4,3) board plane
+                world = (rmat @ local.T).T + t
+                cam = (R @ world.T).T + T
+                proj = (K @ cam.T).T
+                px = (proj[:, :2] / proj[:, 2:3]).astype(np.int32)
+                cv2.fillConvexPoly(img, px, (0, 0, 0), cv2.LINE_AA)
+        frames.append(img)
+    return frames[0], frames[1]
